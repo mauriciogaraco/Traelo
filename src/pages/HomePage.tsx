@@ -9,6 +9,7 @@ import { SearchLink } from '../components/catalog/SearchBar'
 import { Rail, Section } from '../components/catalog/Section'
 import { AllBusinessesLink, ALL_BUSINESSES_HREF } from '../components/home/AllBusinessesLink'
 import { HeroLogoStrip } from '../components/home/HeroLogoStrip'
+import { MacuRaffleBanner } from '../components/home/MacuRaffleBanner'
 import { MandadoBanner } from '../components/home/MandadoBanner'
 import { RegisterPointsBanner } from '../components/home/RegisterPointsBanner'
 import { ShareSection } from '../components/home/ShareSection'
@@ -123,6 +124,8 @@ export function HomePage() {
       </section>
 
       <HalloweenBanner />
+
+      <MacuRaffleBanner />
 
       <MandadoBanner />
 
