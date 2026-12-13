@@ -11,7 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Icon } from '../components/ui/Icon'
 import { QuantitySelector } from '../components/ui/QuantitySelector'
 import { useToast } from '../context/ToastContext'
-import { estimateCartLine, estimateUsdLine, getCartItemCount, getCartSubtotalEstimate, groupCartByBusiness, lineIdOf, packSizeOf } from '../features/cart'
+import { estimateCartLine, estimateUsdLine, getCartItemCount, getCartSubtotalEstimate, groupCartByBusiness, lineIdOf, linesWithPackagingIncluded, packSizeOf } from '../features/cart'
 import { visualForProduct } from '../features/catalog'
 import { validApplied } from '../features/rewards'
 import { CityNote } from '../components/city/CityNote'
@@ -48,6 +48,7 @@ export function CartPage() {
   const productById = useMemo(() => new Map(catalogProducts.map((p) => [p.id, p])), [catalogProducts])
   const groups = useMemo(() => groupCartByBusiness(items, businesses), [items, businesses])
   const subtotalEstimate = useMemo(() => getCartSubtotalEstimate(items), [items])
+  const packagingIncluded = useMemo(() => linesWithPackagingIncluded(items), [items])
   const [checking, setChecking] = useState(false)
 
   // Se abrió el carrito (una vez por visita a la pantalla).
@@ -186,12 +187,16 @@ export function CartPage() {
                           {item.packagingName && (
                             <p className="text-caption text-text-secondary">
                               Envase: {item.packagingName}
-                              {item.packagingPriceSnapshot ? ` (+${formatCup(item.packagingPriceSnapshot)})` : ''}
+                              {packagingIncluded.has(lineId)
+                                ? ' (ya incluido)'
+                                : item.packagingPriceSnapshot
+                                  ? ` (+${formatCup(item.packagingPriceSnapshot)}${item.packagingOncePerOrderSnapshot ? ', una sola vez' : ''})`
+                                  : ''}
                             </p>
                           )}
                           {item.priceSnapshot != null && (
                             <p className="text-caption font-semibold text-text-primary">
-                              Total línea: {formatCartLineTotal(item)}
+                              Total línea: {formatCartLineTotal(item, packagingIncluded.has(lineId))}
                             </p>
                           )}
                           {issue && <p className="text-caption font-semibold text-danger-text">{issue.message}</p>}
@@ -235,15 +240,16 @@ export function CartPage() {
 }
 
 /** Total estimado de la línea: en USD si el producto está definido en USD (el agrego y el envase, en CUP, aparte). */
-function formatCartLineTotal(item: CartItem): string {
+function formatCartLineTotal(item: CartItem, packagingIncluded: boolean): string {
   const usd = estimateUsdLine({
     priceUsd: item.priceUsdSnapshot,
     quantity: item.quantity,
     formato: item.formatoSnapshot,
     addonPrice: item.addonPriceSnapshot,
-    packagingPrice: item.packagingPriceSnapshot,
+    packagingPrice: packagingIncluded ? 0 : item.packagingPriceSnapshot,
     packagingCapacity: item.packagingCapacitySnapshot,
+    packagingOncePerOrder: item.packagingOncePerOrderSnapshot,
   })
-  if (!usd) return formatCup(estimateCartLine(item))
+  if (!usd) return formatCup(estimateCartLine(item, packagingIncluded))
   return `${formatUsd(usd.usd)}${usd.extrasCup > 0 ? ` + ${formatCup(usd.extrasCup)}` : ''}`
 }

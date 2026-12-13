@@ -71,6 +71,8 @@ type EstimateInput = {
   addonPrice?: number | null;
   packagingPrice?: number | null;
   packagingCapacity?: number | null;
+  /** El envase se cobra una sola vez, sin importar la cantidad. */
+  packagingOncePerOrder?: boolean | null;
 };
 
 /**
@@ -78,6 +80,7 @@ type EstimateInput = {
  * catálogo vigente). Mismas reglas que el servidor: `price` es el de lo que cuenta `quantity` (la
  * caja si hay formato); el agrego se cobra por cada unidad de la caja; el envase, uno cada
  * `capacity` unidades (redondeando hacia arriba) o uno por cada caja/unidad pedida si no tiene capacity.
+ * Un envase "una vez por pedido" cuenta como uno solo (ver linesWithPackagingIncluded).
  *   línea = (precio + agrego × unidadesPorCaja) × cantidad + envase × nºEnvases
  */
 export function estimateLine(input: EstimateInput): number {
@@ -85,9 +88,11 @@ export function estimateLine(input: EstimateInput): number {
   const pack = (input.price ?? 0) + (input.addonPrice ?? 0) * packSize;
   const units = input.quantity * packSize;
   const packagingCount = input.packagingPrice
-    ? input.packagingCapacity && input.packagingCapacity > 0
-      ? Math.ceil(units / input.packagingCapacity)
-      : input.quantity
+    ? input.packagingOncePerOrder
+      ? 1
+      : input.packagingCapacity && input.packagingCapacity > 0
+        ? Math.ceil(units / input.packagingCapacity)
+        : input.quantity
     : 0;
   return pack * input.quantity + (input.packagingPrice ?? 0) * packagingCount;
 }
@@ -103,6 +108,7 @@ export function estimateUsdLine(input: {
   addonPrice?: number | null;
   packagingPrice?: number | null;
   packagingCapacity?: number | null;
+  packagingOncePerOrder?: boolean | null;
 }): { usd: number; extrasCup: number } | null {
   if (input.priceUsd == null) return null;
   return {
@@ -111,13 +117,30 @@ export function estimateUsdLine(input: {
   };
 }
 
-export function estimateCartLine(item: CartItem): number {
+/**
+ * Líneas (por lineIdOf) cuyo envase "una vez por pedido" ya lo paga otra línea anterior del mismo
+ * negocio: su envase no se vuelve a sumar. Igual que hace el servidor al crear el pedido.
+ */
+export function linesWithPackagingIncluded(items: CartItem[]): Set<string> {
+  const charged = new Set<string>();
+  const included = new Set<string>();
+  for (const item of items) {
+    if (!item.packagingOncePerOrderSnapshot || !item.packagingName) continue;
+    const key = `${item.businessId}:${item.packagingName.trim().toLowerCase()}`;
+    if (charged.has(key)) included.add(lineIdOf(item));
+    else charged.add(key);
+  }
+  return included;
+}
+
+export function estimateCartLine(item: CartItem, packagingIncluded = false): number {
   return estimateLine({
     price: item.priceSnapshot,
     quantity: item.quantity,
     formato: item.formatoSnapshot,
     addonPrice: item.addonPriceSnapshot,
-    packagingPrice: item.packagingPriceSnapshot,
+    packagingPrice: packagingIncluded ? 0 : item.packagingPriceSnapshot,
     packagingCapacity: item.packagingCapacitySnapshot,
+    packagingOncePerOrder: item.packagingOncePerOrderSnapshot,
   });
 }

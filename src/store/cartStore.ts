@@ -32,6 +32,7 @@ export type CartItem = {
   addonPriceSnapshot?: number | null;
   packagingPriceSnapshot?: number | null;
   packagingCapacitySnapshot?: number | null;
+  packagingOncePerOrderSnapshot?: boolean;
   formatoSnapshot?: number | null;
 };
 
@@ -126,6 +127,7 @@ export const useCartStore = create<CartState>()(
                   addonPriceSnapshot: addon?.price ?? null,
                   packagingPriceSnapshot: packaging?.price ?? null,
                   packagingCapacitySnapshot: packaging?.capacity ?? null,
+                  packagingOncePerOrderSnapshot: packaging?.oncePerOrder === true,
                   formatoSnapshot: product.formato ?? null,
                 },
               ];
