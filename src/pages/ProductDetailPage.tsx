@@ -103,6 +103,7 @@ export function ProductDetailPage() {
     addonPrice: findAddon(product, addonName)?.price,
     packagingPrice: packaging?.price,
     packagingCapacity: packaging?.capacity,
+    packagingOncePerOrder: packaging?.oncePerOrder,
   })
 
   // Producto en USD: el total estimado se muestra en USD (el agrego y el envase, que están en CUP, aparte).
@@ -115,6 +116,7 @@ export function ProductDetailPage() {
           addonPrice: findAddon(product, addonName)?.price,
           packagingPrice: packaging?.price,
           packagingCapacity: packaging?.capacity,
+          packagingOncePerOrder: packaging?.oncePerOrder,
         })
       : null
 

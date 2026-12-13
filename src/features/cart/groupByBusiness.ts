@@ -1,6 +1,6 @@
 import type { CartItem } from '../../store/cartStore';
 import type { CatalogBusiness } from '../../types/backend/catalog';
-import { estimateCartLine } from './lines';
+import { getCartSubtotalEstimate } from './cartTotals';
 
 export type CartBusinessGroup = {
   businessId: string;
@@ -25,6 +25,6 @@ export function groupCartByBusiness(items: CartItem[], businesses: CatalogBusine
     businessId,
     business: byId.get(businessId),
     items: groupItems,
-    subtotalEstimate: groupItems.reduce((sum, i) => sum + estimateCartLine(i), 0),
+    subtotalEstimate: getCartSubtotalEstimate(groupItems),
   }));
 }

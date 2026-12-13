@@ -52,6 +52,8 @@ export type CatalogPackagingOption = {
   price: number;
   /** Sin ella: un empaque por unidad. Con ella: uno cada `capacity` unidades, redondeando hacia arriba. */
   capacity?: number;
+  /** Se cobra una sola vez por negocio en todo el pedido (ej. la jaba). */
+  oncePerOrder?: boolean;
 };
 
 /** Agrego opcional de un producto (precio POR UNIDAD; como mucho uno por línea). */
